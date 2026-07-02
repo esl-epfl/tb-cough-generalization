@@ -6,7 +6,7 @@ Companion code and reproducibility materials for the paper of the same name.
 
 > Zhang, W., Teijeiro, T., Thevenot, J., Atienza, D. *Why ML-based cough models do not generalize: a systematic cross-dataset evaluation for tuberculosis screening.*
 > Embedded Systems Laboratory, EPFL; Basque Center for Applied Mathematics.
-> *(venue / year / DOI: **TODO**)*
+> *2026 — manuscript under review; venue and DOI will be added upon publication.*
 
 ---
 
@@ -70,14 +70,14 @@ A few preparation details that the pipeline applies (see paper Methods):
 ```
 tb-cough-generalization/
 ├── README.md                  # this file
-├── LICENSE                    # MIT (placeholder)
-├── CITATION.cff               # how to cite
-├── requirements.txt           # pip dependencies (pin before release)
+├── LICENSE                    # MIT
+├── requirements.txt           # pip dependencies (pinned)
 ├── environment.yml            # conda environment
 ├── .gitignore
 │
 ├── data/                      # NO data re-distributed (folders ship empty)
 │   ├── raw/  interim/  processed/   #   git-ignored; populate locally
+│   ├── pytorch_vggish.pth     #   user-provided VGGish weights (git-ignored; see Installation)
 │   ├── zambia_change_log.csv  #   Zambia subject re-labeling table (used by step 1)
 │   └── README.md              # data availability & access
 │
@@ -106,24 +106,32 @@ config files) and reads/writes under `data/` and `results/`.
 
 ## Installation
 
+**Python 3.13** is used for the paper's results, which is recommended for reproducibility. The code is compatible with Python 3.10+.
+
 ```bash
 git clone <repo-url> tb-cough-generalization
 cd tb-cough-generalization
 
-# option A: conda
+# option A: conda  (Python 3.13 is pinned in environment.yml)
 conda env create -f environment.yml
 conda activate tbcough
 
-# option B: pip / venv
-python -m venv .venv && source .venv/bin/activate
+# option B: pip / venv  (create the venv with a Python 3.13 interpreter)
+python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
 The scripts are run directly (no package install needed). Pretrained backbones are
-obtained separately: **CLAP** comes via the `msclap` package, while **VGGish** weights
-(`pytorch_vggish.pth`) are not redistributed here — download them and set each DL
-script's `VGGISH_WEIGHTS` path to the file (if absent, the backbone is randomly
-initialised and only the classifier head is trained).
+obtained separately:
+
+- **CLAP** is downloaded automatically by the `msclap` package on first use.
+- **VGGish** weights are **not redistributed here.** Download the standard AudioSet
+  VGGish network ported to PyTorch — e.g. the `vggish-10086976.pth` checkpoint from the
+  [torchvggish](https://github.com/harritaylor/torchvggish) project (`torch.hub.load('harritaylor/torchvggish', 'vggish')`
+  also caches this file) — and save it as **`data/pytorch_vggish.pth`**, the path each DL
+  script's `VGGISH_WEIGHTS` already points to. Weights are matched by name and shape
+  (`strict=False`), so any standard VGGish PyTorch state dict works. If the file is
+  absent, the backbone is randomly initialised and only the classifier head is trained.
 
 ---
 
@@ -164,39 +172,26 @@ python scripts/06b_zambia_device_analysis.py
 
 | Script | Produces (paper figure/table) |
 |---|---|
-| `01_prepare_data.py` | Study-specific dataset subsets table |
 | `02_clinical_baseline.py` | Clinical-variable coefficients & permutation importance |
-| `03b_classical_ml_pipeline.py` | Best classical-ML performance heatmap (`best_model_performance_classicalML`) |
+| `03b_classical_ml_pipeline.py` | Best classical-ML performance heatmap |
 | `03c_representation_analysis.py` | MMD/MDS and t-SNE of CLAP and time/frequency features |
-| `04a_dl_pipeline.py` + `04b_dl_analysis.py` | Best DL performance (`best_model_performance_DL`); stratified within-dataset performance (appendix) |
+| `04a_dl_pipeline.py` + `04b_dl_analysis.py` | Best DL performance ; stratified within-dataset performance |
 | `05_coda_bias_analysis.py` | CODA predicted-probability vs prevalence (replication & conservative) |
 | `06a_zambia_device_pipeline.py` + `06b_zambia_device_analysis.py` | Single-device and multi-device generalization heatmaps |
-
----
-
-## Checklist before publishing the repo
-
-- [ ] Fill in dataset access links / DOIs / data-use terms in `data/README.md`
-- [ ] Add the paper citation, venue, year, DOI (here, `CITATION.cff`)
-- [ ] Pin dependency versions in `requirements.txt` / `environment.yml`
-- [ ] Replace the local `/Volumes/...` paths in each script's `CONFIGURATION` block with the released `data/` layout
-- [ ] Confirm the `LICENSE` choice (MIT placeholder) and code-availability statement
-- [ ] Verify no data, weights, or PII is committed (`.gitignore` excludes `data/`, `results/`, `*.pth`)
 
 ---
 
 ## Citation
 
 ```bibtex
-@article{zhang_tbcough_generalization,
-  title   = {Why ML-based cough models do not generalize: a systematic cross-dataset evaluation for tuberculosis screening},
-  author  = {Zhang, Wensi and Teijeiro, Tomas and Thevenot, J\'er\^ome and Atienza, David},
-  year    = {TODO},
-  journal = {TODO},
-  doi     = {TODO}
+@unpublished{zhang_tbcough_generalization,
+  title  = {Why ML-based cough models do not generalize: a systematic cross-dataset evaluation for tuberculosis screening},
+  author = {Zhang, Wensi and Teijeiro, Tomas and Thevenot, J\'er\^ome and Atienza, David},
+  year   = {2026},
+  note   = {Manuscript under review}
 }
 ```
 
 ## License
 
-Released under the MIT License (placeholder — confirm before release). See `LICENSE`.
+Released under the MIT License. See [`LICENSE`](LICENSE).

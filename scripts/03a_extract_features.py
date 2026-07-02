@@ -75,20 +75,15 @@ MIN_CLIP_S  = 0.1   # pad (tile) clips shorter than this so feature extractors s
 # NOTE: data is NOT included in this repo.
 
 ZAMBIA_INTERIM  = Path("data/interim/zambia")
-# ZAMBIA_METADATA = Path("data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv")
-ZAMBIA_METADATA = Path("/Volumes/Extreme_SSD/Wensi/HeAR_Zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv")
+ZAMBIA_METADATA = Path("data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv")
 
 TBSCREEN_INTERIM = Path("data/interim/tbscreen")
-# TBSCREEN_RAW = Path("data/raw/tbscreen")     # holds Passive_coughs/Passive_coughs.csv etc.
-TBSCREEN_RAW = Path("/Volumes/Extreme_SSD/Wensi/TBScreen")
+TBSCREEN_RAW = Path("data/raw/tbscreen")     # holds Passive_coughs/Passive_coughs.csv etc.
 
 CODA_INTERIM = Path("data/interim/coda")
-# CODA_CLINICAL = Path("data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
-# CODA_EXTRA   = Path("data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
-# CODA_SOLICITED = Path("data/raw/coda/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
-CODA_CLINICAL  = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
-CODA_EXTRA     = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
-CODA_SOLICITED = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
+CODA_CLINICAL  = Path("data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
+CODA_EXTRA     = Path("data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
+CODA_SOLICITED = Path("data/raw/coda/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
 
 # --- subgroup definitions ---------------------------------------------------
 DEVICES   = ["Audio-Recorder", "Phone A", "Phone B", "Phone C"]

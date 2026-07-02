@@ -108,13 +108,13 @@ SETTINGS = {
 SETTINGS_TO_RUN = list(SETTINGS)
 
 # --- metadata + audio paths ---
-CODA_CLINICAL  = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
-CODA_EXTRA     = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
-CODA_SOLICITED = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
+CODA_CLINICAL  = Path("data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
+CODA_EXTRA     = Path("data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
+CODA_SOLICITED = Path("data/raw/coda/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
 # Raw released clips (challenge replication) and energy-segmented clips (conservative).
 # NOTE: both must cover all 7 countries; 01_prepare_data.py only segments MG/TZ/VN by
 # default, so re-run segmentation for every country before the conservative setting.
-CODA_RAW_AUDIO       = Path("/Volumes/Extreme_SSD/Wensi/CODA/raw_data")
+CODA_RAW_AUDIO       = Path("data/raw/coda")
 CODA_SEGMENTED_AUDIO = Path("data/interim/coda")
 
 

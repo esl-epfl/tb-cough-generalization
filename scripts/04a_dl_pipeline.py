@@ -106,14 +106,14 @@ SOURCES_TO_RUN = list(SOURCES)   # restrict to e.g. ["Zambia"] to run one at a t
 # --- interim audio + metadata paths (see 03a for repo-relative defaults) ----
 ZAMBIA_INTERIM  = Path("data/interim/zambia")
 ZAMBIA_METADATA = Path(
-    "/Volumes/Extreme_SSD/Wensi/HeAR_Zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv"
+    "data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv"
 )
 TBSCREEN_INTERIM = Path("data/interim/tbscreen")
-TBSCREEN_RAW     = Path("/Volumes/Extreme_SSD/Wensi/TBScreen")
+TBSCREEN_RAW     = Path("data/raw/tbscreen")
 CODA_INTERIM   = Path("data/interim/coda")
-CODA_CLINICAL  = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
-CODA_EXTRA     = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
-CODA_SOLICITED = Path("/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
+CODA_CLINICAL  = Path("data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
+CODA_EXTRA     = Path("data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
+CODA_SOLICITED = Path("data/raw/coda/meta_data/Cough Metadata/CODA_TB_Solicited_Meta_Info.csv")
 
 DEVICES   = ["Audio-Recorder", "Phone A", "Phone B", "Phone C"]
 LOCATIONS = ["Chainda", "Chawama", "Kanyama"]

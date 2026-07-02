@@ -36,35 +36,29 @@ warnings.filterwarnings("ignore")
 SAMPLE_RATE = 16000
 
 # ---------------------------------------------------------------------------
-# TBscreen
-# Raw data currently at: /Volumes/Extreme_SSD/Wensi/TBScreen
+# TBscreen  (place the downloaded dataset under data/raw/tbscreen/)
 # ---------------------------------------------------------------------------
-# TBSCREEN_RAW_DIR  = Path("data/raw/tbscreen")
-TBSCREEN_RAW_DIR  = Path("/Volumes/Extreme_SSD/Wensi/TBScreen")
+TBSCREEN_RAW_DIR  = Path("data/raw/tbscreen")
 TBSCREEN_OUT_DIR  = Path("data/interim/tbscreen")
 TBSCREEN_SUBTYPES = ["Passive_coughs", "Forced_coughs"]
 
 # ---------------------------------------------------------------------------
 # CODA  (same energy-based trimming as TBscreen, applied to 0.5-s pre-cut clips)
-# Raw data currently at: /Volumes/Extreme_SSD/Wensi/CODA/raw_data
+# Place the downloaded released clips under data/raw/coda/
 # ---------------------------------------------------------------------------
-# CODA_RAW_DIR   = Path("data/raw/coda")
-CODA_RAW_DIR   = Path("/Volumes/Extreme_SSD/Wensi/CODA/raw_data")
+CODA_RAW_DIR   = Path("data/raw/coda")
 CODA_OUT_DIR   = Path("data/interim/coda")
 CODA_COUNTRIES = ["Vietnam", "Madagascar", "Tanzania"]  # single-device countries only
 
 # ---------------------------------------------------------------------------
-# Zambia / CIDRZ  (HeAR benchmark)
-# Raw data currently at: /Volumes/Extreme_SSD/Wensi/HeAR_Zambia
+# Zambia / CIDRZ  (HeAR benchmark; place the downloaded dataset under data/raw/zambia/)
 # ---------------------------------------------------------------------------
-# ZAMBIA_RAW_DIR   = Path("data/raw/zambia")
-ZAMBIA_RAW_DIR   = Path("/Volumes/Extreme_SSD 1/mac2022/HaER")
+ZAMBIA_RAW_DIR   = Path("data/raw/zambia")
 ZAMBIA_OUT_DIR   = Path("data/interim/zambia")
 ZAMBIA_CHANGE_LOG = Path("data/zambia_change_log.csv")
-# ZAMBIA_METADATA  = Path(
-#     "data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv"
-# )
-ZAMBIA_METADATA  = Path("/Volumes/Extreme_SSD/Wensi/HeAR_Zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv")
+ZAMBIA_METADATA  = Path(
+    "data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv"
+)
 ZAMBIA_DEVICES   = ["Audio-Recorder", "Phone A", "Phone B", "Phone C"]
 ZAMBIA_LOCATIONS = ["Chainda", "Chawama", "Kanyama"]
 

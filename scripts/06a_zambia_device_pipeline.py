@@ -84,7 +84,7 @@ TRAIN_LOCATIONS = ["Chawama", "Kanyama"]
 
 ZAMBIA_INTERIM  = Path("data/interim/zambia")
 ZAMBIA_METADATA = Path(
-    "/Volumes/Extreme_SSD/Wensi/HeAR_Zambia/Metadata and Codebook/"
+    "data/raw/zambia/Metadata and Codebook/"
     "Metadata and Codebook/GHAI_Final_Data_2023.csv"
 )
 

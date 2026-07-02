@@ -70,25 +70,22 @@ CLINICAL_PARAMS_CONTINUOUS = ["age", "cough_duration"]
 
 
 # --- Metadata source paths --------------------------------------------------
-# NOTE: data is NOT included in this repo. 
+# NOTE: data is NOT included in this repo; place each downloaded dataset under
+# data/raw/<dataset>/ (see data/README.md).
 
-# ZAMBIA_METADATA = Path("data/raw/zambia/Metadata and Codebook/Metadata and Codebook/GHAI_Final_Data_2023.csv")
 ZAMBIA_METADATA = Path(
-    "/Volumes/Extreme_SSD/Wensi/HeAR_Zambia/Metadata and Codebook/"
+    "data/raw/zambia/Metadata and Codebook/"
     "Metadata and Codebook/GHAI_Final_Data_2023.csv"
 )
 
-# CODA_METADATA = Path("data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv")
-# CODA_METADATA_EXTRA = Path("data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv")
 CODA_METADATA = Path(
-    "/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv"
+    "data/raw/coda/meta_data/Clinical/CODA_TB_Clinical_Meta_Info.csv"
 )
 CODA_METADATA_EXTRA = Path(
-    "/Volumes/Extreme_SSD/Wensi/CODA/meta_data/Clinical/CODA_TB_additional_variables_train.csv"
+    "data/raw/coda/meta_data/Clinical/CODA_TB_additional_variables_train.csv"
 )
 
-# TBSCREEN_METADATA = Path("data/raw/tbscreen/Metadata.csv")
-TBSCREEN_METADATA = Path("/Volumes/Extreme_SSD/Wensi/TBScreen/Metadata.csv")
+TBSCREEN_METADATA = Path("data/raw/tbscreen/Metadata.csv")
 
 
 # =============================================================================
