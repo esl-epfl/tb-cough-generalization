@@ -1,0 +1,42 @@
+# =====================================================================
+# Data — no data is redistributed; these folders are kept empty on push.
+# =====================================================================
+data/raw/*
+data/interim/*
+data/processed/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# =====================================================================
+# Results — all metrics/figures are generated; folders kept empty on push.
+# =====================================================================
+results/figures/*
+results/metrics/*
+!results/figures/.gitkeep
+!results/metrics/.gitkeep
+
+# ----- Pretrained weights / large binaries -----
+*.pth
+*.pt
+*.ckpt
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# ----- Jupyter -----
+.ipynb_checkpoints/
+
+# ----- OS / editor -----
+.DS_Store
+.idea/
+.vscode/
+*.swp

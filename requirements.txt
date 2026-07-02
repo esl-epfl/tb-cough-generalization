@@ -1,0 +1,17 @@
+# Pin versions before release. Dependencies used across the scripts:
+numpy
+scipy
+pandas
+scikit-learn
+librosa
+soundfile
+torch
+torchvision
+matplotlib
+seaborn
+tqdm
+# pretrained audio backbones / embeddings:
+#   msclap  — CLAP audio encoder (classical-ML features, representation analysis)
+msclap
+#   VGGish weights (pytorch_vggish.pth) are NOT distributed here; obtain separately
+#   and point the scripts' VGGISH_WEIGHTS path at the file (see README).
