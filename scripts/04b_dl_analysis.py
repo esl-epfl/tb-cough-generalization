@@ -6,10 +6,12 @@ Score the DL pipeline predictions (saved by 04_dl_pipeline.py) and produce figur
 For every source dataset and every target dataset, cough-level predicted probabilities
 are aggregated to subject level (median over folds and a subject's coughs) and scored
 with subject-level ROC-AUC. Results are summarised as mean +/- std over the random
-outer test sets.
+outer test sets, and as a bootstrap 95% CI in which participants are resampled within
+each random test set (predictions of different test sets are never pooled).
 
 Outputs (under OUTPUT_DIR):
     best_model_performance_DL.pdf          best DL performance heatmap (paper Fig. 10)
+    best_model_performance_DL_ci.pdf       same heatmap annotated with the 95% CI
     stratified/<source>_by_device.pdf      within-dataset ROC by recording device (appendix)
     stratified/zambia_by_location.pdf      within-dataset ROC by location (appendix)
 
@@ -27,6 +29,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from sklearn.metrics import auc, roc_auc_score, roc_curve
+
+from utils_stats import bootstrap_auc_ci, ci_annotations
 
 warnings.filterwarnings("ignore")
 
@@ -115,20 +119,25 @@ def mean_std_auc(roc_per_ts):
 # PLOTTING
 # =============================================================================
 
-def plot_performance_heatmap(auc_matrix, results, out_path: Path) -> None:
-    annot = np.empty_like(auc_matrix[:, :, 0], dtype=object)
-    for i in range(auc_matrix.shape[0]):
-        for j in range(auc_matrix.shape[1]):
-            m, s = auc_matrix[i, j]
-            annot[i, j] = "n/a" if np.isnan(m) else f"{m:.3f}\n±{s:.3f}"
+def plot_performance_heatmap(auc_matrix, results, out_path: Path, ci_matrix=None) -> None:
+    """Heatmap annotated with mean ± std, or with the 95% CI if `ci_matrix` is given."""
+    if ci_matrix is None:
+        values = auc_matrix[:, :, 0]
+        annot = np.empty_like(values, dtype=object)
+        for i in range(auc_matrix.shape[0]):
+            for j in range(auc_matrix.shape[1]):
+                m, s = auc_matrix[i, j]
+                annot[i, j] = "n/a" if np.isnan(m) else f"{m:.3f}\n±{s:.3f}"
+    else:
+        values, annot = ci_matrix[:, :, 0], ci_annotations(ci_matrix)
 
     ylabels = []
     for src in SOURCES:
         r = results.get(KEY[src])
         ylabels.append(f"{src}:\n{r['fmin']}-{r['fmax']} Hz" if r else f"{src}:\nn/a")
 
-    plt.figure(figsize=(6, 4))
-    sns.heatmap(auc_matrix[:, :, 0], annot=annot, fmt="", cmap="viridis",
+    plt.figure(figsize=(6, 4) if ci_matrix is None else (7.5, 4.5))
+    sns.heatmap(values, annot=annot, fmt="", cmap="viridis",
                 xticklabels=DATASETS, yticklabels=ylabels, cbar=True,
                 cbar_kws={"label": "AUC"}, vmin=0.5, vmax=0.8, annot_kws={"size": 9})
     plt.title("Best Model Performance for Each Training Dataset")
@@ -187,19 +196,29 @@ def main() -> None:
 
     # --- performance heatmap ---
     auc_matrix = np.full((len(SOURCES), len(DATASETS), 2), np.nan)
+    ci_matrix = np.full((len(SOURCES), len(DATASETS), 3), np.nan)   # [point, lo, hi]
     for i, src in enumerate(SOURCES):
         result = results.get(KEY[src])
         if result is None:
             continue
         for j, target in enumerate(DATASETS):
             if KEY[target] == KEY[src]:
-                auc_matrix[i, j] = mean_std_auc(within_roc_per_testset(result))   # within-dataset
+                roc_per_ts = within_roc_per_testset(result)   # within-dataset
             elif KEY[target] in result["targets"]:
-                auc_matrix[i, j] = mean_std_auc(target_roc_per_testset(result, KEY[target]))
+                roc_per_ts = target_roc_per_testset(result, KEY[target])
+            else:
+                continue
+            auc_matrix[i, j] = mean_std_auc(roc_per_ts)
+            ci_matrix[i, j] = bootstrap_auc_ci(roc_per_ts)   # one entry per random test set
         print(f"  {src}: " + ", ".join(
-            f"{t}={auc_matrix[i, j, 0]:.3f}" for j, t in enumerate(DATASETS) if not np.isnan(auc_matrix[i, j, 0])
+            f"{t}={auc_matrix[i, j, 0]:.3f} (95% CI {ci_matrix[i, j, 1]:.3f}-{ci_matrix[i, j, 2]:.3f})"
+            for j, t in enumerate(DATASETS) if not np.isnan(auc_matrix[i, j, 0])
         ))
+    PRED_DIR.mkdir(parents=True, exist_ok=True)
+    np.save(PRED_DIR / "best_model_performance_ci.npy", ci_matrix)
     plot_performance_heatmap(auc_matrix, results, OUTPUT_DIR / "best_model_performance_DL.pdf")
+    plot_performance_heatmap(auc_matrix, results, OUTPUT_DIR / "best_model_performance_DL_ci.pdf",
+                             ci_matrix=ci_matrix)
 
     # --- stratified within-dataset ROC (appendix) ---
     for src in SOURCES:

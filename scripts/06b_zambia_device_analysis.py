@@ -6,7 +6,7 @@ and produce the figures.
 
 Subject-level ROC-AUC is computed as follows (matching the original analysis):
   * within-device (diagonal / "on training devices"): per random test set, pool a
-    subject's cough predictions across inner folds (mean), score, average over test sets;
+    subject's cough predictions across inner folds (median), score, average over test sets;
   * cross-device / held-out device: pool a subject's predictions across all folds and
     test sets (median), restricted to the held-out subjects of each test set, single AUC.
 
@@ -49,7 +49,7 @@ def _safe_auc(labels, scores):
 
 
 def within_auc(within: dict) -> float:
-    """Mean over test sets of the within-device subject-level AUC (subject pred = mean)."""
+    """Mean over test sets of the within-device subject-level AUC (subject pred = median)."""
     aucs = []
     for ts in range(len(within["y_pred"])):
         groups = np.array(within["groups"][ts], dtype=str)
@@ -58,7 +58,7 @@ def within_auc(within: dict) -> float:
         s_lab, s_score = [], []
         for subj in np.unique(groups):
             m = groups == subj
-            s_lab.append(labels[m][0]); s_score.append(np.mean(preds[:, m]))
+            s_lab.append(labels[m][0]); s_score.append(np.median(preds[:, m]))
         aucs.append(_safe_auc(s_lab, s_score))
     return float(np.nanmean(aucs))
 

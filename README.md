@@ -60,7 +60,8 @@ A few preparation details that the pipeline applies (see paper Methods):
 - **Subject-level splitting:** all folds split by subject, never by cough event, to avoid leakage.
 - **Nested CV:** 5 outer × 4 inner folds, repeated twice → 10 outer estimates; report mean ± std.
 - **Subgroup-balanced resampling:** upsample to balance TB label × device × location where metadata exists.
-- **Metric:** cough-level probabilities are averaged to subject level, then **subject-level ROC-AUC**.
+- **Metric:** cough-level probabilities are aggregated to subject level by taking the median, then **subject-level ROC-AUC**.
+- **Uncertainty:** besides mean ± std over the fold models, a **bootstrap 95% CI** is reported. Participants are resampled within each fold model's predictions (stratified by TB label), and the per-fold AUCs are averaged once per replicate. Predictions from different models are never pooled.
 
 
 ---
@@ -92,7 +93,8 @@ tb-cough-generalization/
 │   ├── 06a_zambia_device_pipeline.py   06b_zambia_device_analysis.py
 │   ├── utils_feature_extraction.py     # handcrafted time/freq features
 │   ├── utils_audio_aug.py              # waveform augmentations
-│   └── utils_dl.py                     # VGGish/ResNet, training, mel-spectrograms
+│   ├── utils_dl.py                     # VGGish/ResNet, training, mel-spectrograms
+│   └── utils_stats.py                  # bootstrap 95% CI of the cross-validated AUC
 │
 └── results/                   # metrics & figures (git-ignored; folders ship empty)
     ├── figures/
@@ -172,10 +174,10 @@ python scripts/06b_zambia_device_analysis.py
 
 | Script | Produces (paper figure/table) |
 |---|---|
-| `02_clinical_baseline.py` | Clinical-variable coefficients & permutation importance |
-| `03b_classical_ml_pipeline.py` | Best classical-ML performance heatmap |
+| `02_clinical_baseline.py` | Clinical-variable performance heatmap (mean ± std and 95% CI); coefficients & permutation importance |
+| `03b_classical_ml_pipeline.py` | Best classical-ML performance heatmap (mean ± std and 95% CI) |
 | `03c_representation_analysis.py` | MMD/MDS and t-SNE of CLAP and time/frequency features |
-| `04a_dl_pipeline.py` + `04b_dl_analysis.py` | Best DL performance ; stratified within-dataset performance |
+| `04a_dl_pipeline.py` + `04b_dl_analysis.py` | Best DL performance (mean ± std and 95% CI) ; stratified within-dataset performance |
 | `05_coda_bias_analysis.py` | CODA predicted-probability vs prevalence (replication & conservative) |
 | `06a_zambia_device_pipeline.py` + `06b_zambia_device_analysis.py` | Single-device and multi-device generalization heatmaps |
 

@@ -7,9 +7,13 @@ A logistic-regression model is trained on a shared set of demographic/clinical
 variables and evaluated under the same dataset-wise external-validation protocol
 as the acoustic pipelines:
 
+  * continuous variables standardised with a scaler fit on the training folds only
+    (re-fit in every inner and outer fold; external data use the fold's scaler),
   * within-dataset performance via nested CV (5 outer / 4 inner folds),
   * external performance by applying each source dataset's 5 outer-fold models
     to the other datasets,
+  * performance reported as mean +/- std over the fold models, and as a bootstrap
+    95% CI (participants resampled within each fold model; see utils_stats.py),
   * feature importance via model coefficients and permutation importance.
 
 Outputs (figures reproduced from the paper) are written to OUTPUT_DIR.
@@ -27,11 +31,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import auc, roc_auc_score, roc_curve
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+from utils_stats import bootstrap_auc_ci, ci_annotations
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -50,8 +58,8 @@ N_OUTER_FOLDS    = 5
 N_INNER_FOLDS    = 4
 N_PERM_SHUFFLES  = 100
 PARAM_GRID = {
-    "C": [0.01, 0.1, 1, 10, 100],
-    "max_iter": [100, 500, 1000],
+    "clf__C": [0.01, 0.1, 1, 10, 100],
+    "clf__max_iter": [100, 500, 1000],
 }
 
 # Shared clinical variables (order defines the feature-vector layout).
@@ -270,6 +278,31 @@ def build_dataset(spec: DatasetSpec) -> tuple[np.ndarray, np.ndarray, np.ndarray
 # MODELLING
 # =============================================================================
 
+class ContinuousScaler(BaseEstimator, TransformerMixin):
+    """Standardise only the given columns (in place), fit on the training data.
+
+    Used as the first step of the model pipeline so the scaler is re-fit on the
+    training folds of every inner/outer split and never sees held-out subjects.
+    """
+
+    def __init__(self, columns: list[int]):
+        self.columns = columns
+
+    def fit(self, X, y=None):
+        self.scaler_ = StandardScaler().fit(X[:, self.columns])
+        return self
+
+    def transform(self, X):
+        X = np.array(X, dtype=float, copy=True)
+        X[:, self.columns] = self.scaler_.transform(X[:, self.columns])
+        return X
+
+
+def make_model() -> Pipeline:
+    continuous_idx = [CLINICAL_PARAMS.index(p) for p in CLINICAL_PARAMS_CONTINUOUS]
+    return Pipeline([("scale", ContinuousScaler(continuous_idx)), ("clf", LogisticRegression())])
+
+
 def permutation_importance_auc(
     X: np.ndarray,
     y: np.ndarray,
@@ -323,7 +356,7 @@ def run_nested_cv(features: np.ndarray, labels: np.ndarray) -> NestedCVResult:
         X_test, y_test = features[test_idx], labels[test_idx]
 
         search = GridSearchCV(
-            LogisticRegression(),
+            make_model(),
             PARAM_GRID,
             scoring="roc_auc",
             cv=inner_cv,
@@ -336,7 +369,7 @@ def run_nested_cv(features: np.ndarray, labels: np.ndarray) -> NestedCVResult:
         y_test_pred = clf.predict_proba(X_test)[:, 1]
 
         result.models.append(clf)
-        result.coeff_importance[fold] = clf.coef_.flatten()
+        result.coeff_importance[fold] = clf.named_steps["clf"].coef_.flatten()
         result.perm_importance[fold] = permutation_importance_auc(X_test, y_test, clf)
         result.fold_train.append((y_train, y_train_pred))
         result.fold_test.append((y_test, y_test_pred))
@@ -349,15 +382,20 @@ def run_nested_cv(features: np.ndarray, labels: np.ndarray) -> NestedCVResult:
 
 def evaluate_external(
     models: list, features: np.ndarray, labels: np.ndarray
-) -> tuple[float, float, list[np.ndarray]]:
-    """Apply each outer-fold model to an external dataset; return mean/std AUC and ROC curves."""
-    aucs, curves = [], []
+) -> tuple[float, float, list[np.ndarray], tuple[float, float, float]]:
+    """Apply each outer-fold model to an external dataset.
+
+    Returns mean/std AUC, ROC curves, and the bootstrap 95% CI (point, lo, hi),
+    each model's predictions bootstrapped separately.
+    """
+    aucs, curves, folds = [], [], []
     for model in models:
         scores = model.predict_proba(features)[:, 1]
         fpr, tpr, _ = roc_curve(labels, scores)
         aucs.append(auc(fpr, tpr))
         curves.append((fpr, tpr, aucs[-1]))
-    return float(np.nanmean(aucs)), float(np.nanstd(aucs)), curves
+        folds.append((labels, scores))
+    return float(np.nanmean(aucs)), float(np.nanstd(aucs)), curves, bootstrap_auc_ci(folds)
 
 
 # =============================================================================
@@ -411,15 +449,21 @@ def plot_external_roc(
     plt.close(fig)
 
 
-def plot_performance_heatmap(auc_matrix: np.ndarray, names: list[str], out_path: Path) -> None:
-    annot = np.empty_like(auc_matrix[:, :, 0], dtype=object)
-    for i in range(len(names)):
-        for j in range(len(names)):
-            annot[i, j] = f"{auc_matrix[i, j, 0]:.3f}\n±{auc_matrix[i, j, 1]:.3f}"
+def plot_performance_heatmap(auc_matrix: np.ndarray, names: list[str], out_path: Path,
+                             ci_matrix: np.ndarray | None = None) -> None:
+    """Heatmap annotated with mean ± std, or with the 95% CI if `ci_matrix` is given."""
+    if ci_matrix is None:
+        values = auc_matrix[:, :, 0]
+        annot = np.empty_like(values, dtype=object)
+        for i in range(len(names)):
+            for j in range(len(names)):
+                annot[i, j] = f"{auc_matrix[i, j, 0]:.3f}\n±{auc_matrix[i, j, 1]:.3f}"
+    else:
+        values, annot = ci_matrix[:, :, 0], ci_annotations(ci_matrix)
 
-    plt.figure(figsize=(4.5, 3.5))
+    plt.figure(figsize=(4.5, 3.5) if ci_matrix is None else (5.5, 4.5))
     sns.heatmap(
-        auc_matrix[:, :, 0], annot=annot, fmt="", cmap="viridis",
+        values, annot=annot, fmt="", cmap="viridis",
         xticklabels=names, yticklabels=names, cbar=True, cbar_kws={"label": "AUC"},
         annot_kws={"size": 10}, vmin=0.5, vmax=0.8,
     )
@@ -480,19 +524,12 @@ def main() -> None:
     datasets = [build_dataset(spec) for spec in DATASET_SPECS]
     features_list = [f for f, _, _ in datasets]
     labels_list = [lab for _, _, lab in datasets]
-
-    # --- standardise continuous features (scaler fit on all datasets pooled) ---
-    for param in CLINICAL_PARAMS_CONTINUOUS:
-        idx = CLINICAL_PARAMS.index(param)
-        scaler = StandardScaler().fit(
-            np.concatenate([f[:, idx] for f in features_list]).reshape(-1, 1)
-        )
-        for f in features_list:
-            f[:, idx] = scaler.transform(f[:, idx].reshape(-1, 1)).flatten()
+    # continuous features are standardised inside each fold (see make_model)
 
     n_datasets = len(DATASET_SPECS)
     n_features = len(CLINICAL_PARAMS)
     auc_matrix = np.zeros((n_datasets, n_datasets, 2))               # (train, test, [mean, std])
+    ci_matrix = np.full((n_datasets, n_datasets, 3), np.nan)         # (train, test, [point, lo, hi])
     coeff_importance = np.zeros((n_datasets, N_OUTER_FOLDS, n_features))
     perm_importance = np.zeros((n_datasets, N_OUTER_FOLDS, n_features))
 
@@ -501,6 +538,9 @@ def main() -> None:
         print(f"\nTraining and within-dataset evaluation: {src_name}")
         result = run_nested_cv(X, y)
         auc_matrix[src, src] = (result.within_auc_mean, result.within_auc_std)
+        ci_matrix[src, src] = bootstrap_auc_ci(result.fold_test)   # one entry per outer-fold model
+        print(f"  within AUC = {ci_matrix[src, src, 0]:.3f} "
+              f"(95% CI {ci_matrix[src, src, 1]:.3f}-{ci_matrix[src, src, 2]:.3f})")
         coeff_importance[src] = result.coeff_importance
         perm_importance[src] = result.perm_importance
         plot_within_roc(src_name, result, OUTPUT_DIR / f"{src_name}_within_roc.png")
@@ -510,15 +550,19 @@ def main() -> None:
         for tgt in range(n_datasets):
             if tgt == src:
                 continue
-            mean_auc, std_auc, curves = evaluate_external(
+            mean_auc, std_auc, curves, ci = evaluate_external(
                 result.models, features_list[tgt], labels_list[tgt]
             )
             auc_matrix[src, tgt] = (mean_auc, std_auc)
+            ci_matrix[src, tgt] = ci
+            print(f"  -> {names[tgt]}: AUC = {ci[0]:.3f} (95% CI {ci[1]:.3f}-{ci[2]:.3f})")
             targets.append((names[tgt], curves))
         plot_external_roc(src_name, targets, OUTPUT_DIR / f"{src_name}_external_roc.png")
 
     # --- summary figures (reproduced from paper) ---
     plot_performance_heatmap(auc_matrix, names, OUTPUT_DIR / "best_model_performance_clinical.pdf")
+    plot_performance_heatmap(auc_matrix, names, OUTPUT_DIR / "best_model_performance_ci_clinical.pdf",
+                             ci_matrix=ci_matrix)
     plot_feature_importance(
         coeff_importance, perm_importance, names, OUTPUT_DIR / "feature_importance_clinical.pdf"
     )
